@@ -10,7 +10,12 @@ from pydantic import BaseModel, Field
 app = FastAPI(title="Guyub")
 
 # Flutter web berjalan di localhost dengan port acak, jadi semua asal diizinkan.
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware, 
+    allow_origins=["*"], 
+    allow_methods=["*"], 
+    allow_headers=["*"]
+    )
 
 BATAS_ITEM = 300
 

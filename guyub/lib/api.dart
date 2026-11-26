@@ -4,7 +4,8 @@ import 'package:http/http.dart' as http;
 
 import 'main.dart';
 
-const alamatServer = 'https://guyub.joelmedia.my.id';
+// const alamatServer = 'https://guyub.joelmedia.my.id';
+const alamatServer = 'http://127.0.0.1:8000'; // Base uri server / backend
 
 // GET /item, lalu setiap objek JSON diubah menjadi ItemBacklog.
 Future<List<ItemBacklog>> ambilSemuaItem() async {
@@ -34,3 +35,13 @@ Future<List<ItemBacklog>> ambilContoh() async => [
   ItemBacklog('GYB-004', 'Ongkir per kecamatan', 'story', 3, 'To Do', 'Bayu'),
   ItemBacklog('GYB-005', 'Foto produk lambat dimuat', 'bug', 2, 'To Do', null),
 ];
+
+// PATCH /item/{kode}: hanya status yang dikirim, field lain tetap di server.
+Future<int> ubahStatusDiServer(String kode, String status) async {
+  final jawaban = await http.patch(
+    Uri.parse('$alamatServer/item/$kode'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode({'status': status}),
+  );
+  return jawaban.statusCode;
+}
