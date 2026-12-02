@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'api.dart';
 import 'detail_kartu.dart';
 import 'isi_papan.dart';
+import 'nama_saya.dart';
 import 'papan_model.dart';
 
 void main() {
@@ -108,10 +110,53 @@ class _LayarPapanState extends State<LayarPapan> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
   }
 
+  // Nama disimpan dengan shared_preferences, lalu dipakai tombol Saya kerjakan.
+  Future<void> bukaFormNama() async {
+    final nama = TextEditingController(text: await bacaNama() ?? '');
+    if (!mounted) return;
+    final simpan = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Nama Anda'),
+        content: TextField(controller: nama),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    if (simpan != true || nama.text.trim().isEmpty) return;
+    await simpanNama(nama.text.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Nama disimpan: ${nama.text.trim()}')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Guyub')),
+      appBar: AppBar(
+        title: const Text('Guyub'),
+        actions: [
+          IconButton(
+            onPressed: bukaFormNama,
+            tooltip: 'Nama Anda',
+            icon: const Icon(Icons.person),
+          ),
+          IconButton(
+            onPressed: context.read<PapanModel>().muat,
+            tooltip: 'Muat ulang dari server',
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       body: IsiPapan(papan: context.watch<PapanModel>()),
       floatingActionButton: FloatingActionButton(
         onPressed: bukaFormTambah,
@@ -142,14 +187,11 @@ class DaftarKartu extends StatelessWidget {
           onTap: () async {
             final selesai = await Navigator.push<bool>(
               context,
-              MaterialPageRoute(
-                builder: (context) => DetailKartu(item: item),
-              ),
+              MaterialPageRoute(builder: (context) => DetailKartu(item: item)),
             );
             if (selesai != true || !context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${item.judul} selesai')),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text('${item.judul} selesai')));
           },
         );
       },

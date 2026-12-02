@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'main.dart';
+import 'nama_saya.dart';
 import 'papan_model.dart';
 
 const urutanStatus = ['To Do', 'In Progress', 'Review', 'Done'];
@@ -10,6 +11,39 @@ class DetailKartu extends StatelessWidget {
   const DetailKartu({super.key, required this.item});
 
   final ItemBacklog item;
+
+  // Kirim ke server lewat model. Bila gagal, tampilkan pesannya dan kembalikan false.
+  Future<bool> simpan(BuildContext context, String status) async {
+    final pesan = await context.read<PapanModel>().ubahStatus(
+      item.kode,
+      status,
+    );
+    if (pesan != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(pesan)));
+    }
+    return pesan == null;
+  }
+
+  // Nama dari shared_preferences dikirim sebagai penanggung jawab kartu ini.
+  Future<void> pegang(BuildContext context) async {
+    final papan = context.read<PapanModel>();
+    final pesanBar = ScaffoldMessenger.of(context);
+    final nama = await bacaNama();
+    if (nama == null) {
+      pesanBar.showSnackBar(
+        const SnackBar(
+          content: Text('Isi nama Anda dulu lewat tombol orang di papan'),
+        ),
+      );
+      return;
+    }
+    final pesan = await papan.pegangKartu(item.kode, nama);
+    pesanBar.showSnackBar(
+      SnackBar(content: Text(pesan ?? '${item.judul} dipegang $nama')),
+    );
+    if (pesan == null && context.mounted) Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,18 +67,20 @@ class DetailKartu extends StatelessWidget {
             Text('Status: ${item.status}'),
             if (berikutnya != null)
               FilledButton(
-                onPressed: () => context.read<PapanModel>().ubahStatus(
-                  item.kode,
-                  berikutnya,
-                ),
+                onPressed: () => simpan(context, berikutnya),
                 child: Text('Pindah ke $berikutnya'),
               ),
             OutlinedButton(
-              onPressed: () {
-                context.read<PapanModel>().ubahStatus(item.kode, 'Done');
-                Navigator.pop(context, true);
+              onPressed: () async {
+                if (await simpan(context, 'Done') && context.mounted) {
+                  Navigator.pop(context, true);
+                }
               },
               child: const Text('Selesai'),
+            ),
+            OutlinedButton(
+              onPressed: () => pegang(context),
+              child: const Text('Saya kerjakan'),
             ),
           ],
         ),

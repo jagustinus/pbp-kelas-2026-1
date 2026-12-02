@@ -8,7 +8,13 @@ List<ItemBacklog> duaKartu() => [
   ItemBacklog('G-2', 'Kartu dua', 'bug', 2, 'Review', null),
 ];
 
-Widget aplikasi(AmbilItem ambil) => ChangeNotifierProvider(
-  create: (context) => PapanModel(ambil: ambil)..muat(),
-  child: const MaterialApp(home: LayarPapan()),
-);
+// Bawaan kirim di test: server palsu yang selalu menerima, supaya test tidak memakai internet.
+Widget aplikasi(AmbilItem ambil, {KirimStatus? kirim, KirimNama? kirimNama}) =>
+    ChangeNotifierProvider(
+      create: (context) => PapanModel(
+        ambil: ambil,
+        kirim: kirim ?? (kode, status) async => 200,
+        kirimNama: kirimNama ?? (kode, nama) async => 200,
+      )..muat(),
+      child: const MaterialApp(home: LayarPapan()),
+    );
